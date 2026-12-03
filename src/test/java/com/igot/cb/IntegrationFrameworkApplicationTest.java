@@ -5,7 +5,14 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.boot.SpringApplication;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 class IntegrationFrameworkApplicationTest {
+
+    @Test
+    void shouldBeInstantiable() {
+        assertThat(new IntegrationFrameworkApplication()).isNotNull();
+    }
 
     @Test
     void shouldDelegateToSpringApplicationRun() {

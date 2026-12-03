@@ -50,9 +50,73 @@ class ExternalApiIntegrationDTOTest {
         ExternalApiIntegrationDTO<Object> dto = new ExternalApiIntegrationDTO<>();
         dto.setId("id-2");
         dto.setUrl("http://example.com");
+        dto.setRequestMethod(ExternalApiIntegrationDTO.RequestMethod.PUT);
+        dto.setRequestHeader(Map.of("content-type", "application/json"));
+        dto.setRequestBody("{}");
+        dto.setResponseClassType("type");
+        dto.setServiceCode("code");
+        dto.setServiceName("name");
+        dto.setServiceDescription("desc");
+        dto.setResponseData("resp");
+        dto.setOperationType(ExternalApiIntegrationDTO.OperationType.FIRE_AND_FORGET);
+        dto.setStrictCache(true);
+        dto.setStrictCacheTimeInMinutes(10L);
+        dto.setAlwaysDataReadFromCache(true);
+        dto.setFormData(true);
 
         assertThat(dto.getId()).isEqualTo("id-2");
         assertThat(dto.getUrl()).isEqualTo("http://example.com");
+        assertThat(dto.getRequestMethod()).isEqualTo(ExternalApiIntegrationDTO.RequestMethod.PUT);
+        assertThat(dto.getRequestHeader()).containsEntry("content-type", "application/json");
+        assertThat(dto.getRequestBody()).isEqualTo("{}");
+        assertThat(dto.getResponseClassType()).isEqualTo("type");
+        assertThat(dto.getServiceCode()).isEqualTo("code");
+        assertThat(dto.getServiceName()).isEqualTo("name");
+        assertThat(dto.getServiceDescription()).isEqualTo("desc");
+        assertThat(dto.getResponseData()).isEqualTo("resp");
+        assertThat(dto.getOperationType()).isEqualTo(ExternalApiIntegrationDTO.OperationType.FIRE_AND_FORGET);
+        assertThat(dto.isStrictCache()).isTrue();
+        assertThat(dto.getStrictCacheTimeInMinutes()).isEqualTo(10L);
+        assertThat(dto.isAlwaysDataReadFromCache()).isTrue();
+        assertThat(dto.isFormData()).isTrue();
+    }
+
+    @Test
+    void shouldSupportAllArgsConstructor() {
+        ExternalApiIntegrationDTO<String> dto = new ExternalApiIntegrationDTO<>(
+                "http://localhost",
+                ExternalApiIntegrationDTO.RequestMethod.POST,
+                Map.of("content-type", "application/json"),
+                "{}",
+                "type",
+                "code",
+                "name",
+                "desc",
+                "resp",
+                ExternalApiIntegrationDTO.OperationType.PEER_TO_PEER,
+                "id-1",
+                true,
+                5L,
+                true,
+                true);
+
+        assertThat(dto.getUrl()).isEqualTo("http://localhost");
+        assertThat(dto.getRequestMethod()).isEqualTo(ExternalApiIntegrationDTO.RequestMethod.POST);
+        assertThat(dto.getId()).isEqualTo("id-1");
+        assertThat(dto.isStrictCache()).isTrue();
+        assertThat(dto.getStrictCacheTimeInMinutes()).isEqualTo(5L);
+        assertThat(dto.isAlwaysDataReadFromCache()).isTrue();
+        assertThat(dto.isFormData()).isTrue();
+    }
+
+    @Test
+    void builderShouldExposeHumanReadableToString() {
+        ExternalApiIntegrationDTO.ExternalApiIntegrationDTOBuilder<String> builder = ExternalApiIntegrationDTO.<String>builder()
+                .url("http://localhost")
+                .serviceCode("code");
+
+        assertThat(builder.toString()).contains("http://localhost").contains("code");
+        assertThat(builder.build()).isNotNull();
     }
 
     @Test

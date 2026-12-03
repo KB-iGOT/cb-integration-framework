@@ -52,6 +52,13 @@ class JWTTokenGeneratorUtilTest {
     }
 
     @Test
+    void shouldReturnEmptyTokenWhenOperationTypeIsBlank() {
+        String token = tokenGeneratorUtil.generateRedisJwtTokenKey("body", "http://localhost", " ");
+
+        assertThat(token).isEmpty();
+    }
+
+    @Test
     void shouldFallbackToEmptyStringWhenSerializationFails() throws JsonProcessingException {
         when(objectMapper.writeValueAsString(any())).thenThrow(new com.fasterxml.jackson.core.JsonParseException((com.fasterxml.jackson.core.JsonParser) null, "bad json"));
 
@@ -76,5 +83,26 @@ class JWTTokenGeneratorUtilTest {
         String token = tokenGeneratorUtil.generateRedisJwtTokenKeyForFile(null, "body", "http://localhost", "PEER_TO_PEER");
 
         assertThat(token).isNotBlank();
+    }
+
+    @Test
+    void shouldGenerateTokenForFileWhenRequestBodyIsNull() {
+        String token = tokenGeneratorUtil.generateRedisJwtTokenKeyForFile(null, null, "http://localhost", "PEER_TO_PEER");
+
+        assertThat(token).isNotBlank();
+    }
+
+    @Test
+    void shouldReturnEmptyTokenForFileWhenUrlIsBlank() {
+        String token = tokenGeneratorUtil.generateRedisJwtTokenKeyForFile(null, "body", "", "PEER_TO_PEER");
+
+        assertThat(token).isEmpty();
+    }
+
+    @Test
+    void shouldReturnEmptyTokenForFileWhenOperationTypeIsBlank() {
+        String token = tokenGeneratorUtil.generateRedisJwtTokenKeyForFile(null, "body", "http://localhost", " ");
+
+        assertThat(token).isEmpty();
     }
 }

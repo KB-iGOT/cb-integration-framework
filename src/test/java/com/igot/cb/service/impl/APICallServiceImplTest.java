@@ -66,7 +66,10 @@ class APICallServiceImplTest {
                                         .sendString(Mono.just("{\"form\":\"ok\"}"))
                                         .then()))
                         .get("/error", (request, response) -> response.status(500)
-                                .sendString(Mono.just("server error")).then()))
+                                .sendString(Mono.just("server error")).then())
+                        .delete("/delete-ok", (request, response) -> response
+                                .header("content-type", "application/json")
+                                .sendString(Mono.just("{\"deleted\":true}"))))
                 .bindNow();
         baseUrl = "http://localhost:" + server.port();
     }
@@ -128,6 +131,15 @@ class APICallServiceImplTest {
     }
 
     @Test
+    void shouldReturnJsonResponseForDeleteRequest() {
+        ExternalApiIntegrationDTO<Object> request = dto(ExternalApiIntegrationDTO.RequestMethod.DELETE, "/delete-ok", null, false);
+
+        StepVerifier.create(apiCallService.makeExternalApiCall(request))
+                .assertNext(response -> assertThat(response.getResponseData().toString()).contains("deleted"))
+                .verifyComplete();
+    }
+
+    @Test
     void shouldSendFormDataWhenFlagIsSet() {
         ExternalApiIntegrationDTO<Object> request = dto(ExternalApiIntegrationDTO.RequestMethod.POST, "/form",
                 Map.of("field1", "value1", "field2", "value2"), true);
@@ -148,6 +160,33 @@ class APICallServiceImplTest {
                     assertThat(customException.getCode()).isEqualTo("EXTERNAL_SERVICE_CALL_ERROR");
                     assertThat(customException.getHttpStatusCode()).isEqualTo("500");
                 })
+                .verify();
+    }
+
+    @Test
+    void shouldWrapNonHttpErrorInCustomException() {
+        ExternalApiIntegrationDTO<Object> request = dto(ExternalApiIntegrationDTO.RequestMethod.GET, "/unreachable", null, false);
+        request.setUrl("http://localhost:1");
+
+        StepVerifier.create(apiCallService.makeExternalApiCall(request))
+                .expectErrorSatisfies(error -> {
+                    assertThat(error).isInstanceOf(CustomException.class);
+                    CustomException customException = (CustomException) error;
+                    assertThat(customException.getCode()).isEqualTo("EXTERNAL_SERVICE_CALL_ERROR");
+                    assertThat(customException.getHttpStatusCode()).isNull();
+                })
+                .verify();
+    }
+
+    @Test
+    void shouldLogWhenCacheWriteFails() {
+        ExternalApiIntegrationDTO<Object> request = dto(ExternalApiIntegrationDTO.RequestMethod.GET, "/get-ok", null, false);
+        ResponseDTO responseDTO = ResponseDTO.builder().id("id-err").build();
+        lenient().when(valueOperations.set(anyString(), any(), any(Duration.class)))
+                .thenReturn(Mono.error(new RuntimeException("redis write failed")));
+
+        StepVerifier.create(apiCallService.saveToRedis(request, "token-1", responseDTO))
+                .expectError(RuntimeException.class)
                 .verify();
     }
 
