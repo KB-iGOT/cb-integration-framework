@@ -1,14 +1,18 @@
 package com.igot.cb.exception;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ErrorResponseTest {
 
-    private ErrorResponse build(String code, String message, Map<String, String> errors, String httpStatusCode) {
+    private static ErrorResponse build(String code, String message, Map<String, String> errors, String httpStatusCode) {
         return ErrorResponse.builder()
                 .code(code)
                 .message(message)
@@ -51,8 +55,9 @@ class ErrorResponseTest {
     void shouldNotBeEqualToNullOrDifferentType() {
         ErrorResponse errorResponse = build("CODE", "message", Map.of("a", "b"), "400");
 
-        assertThat(errorResponse).isNotEqualTo(null);
-        assertThat(errorResponse).isNotEqualTo("some string");
+        assertThat(errorResponse)
+                .isNotEqualTo(null)
+                .isNotEqualTo("some string");
     }
 
     @Test
@@ -64,30 +69,25 @@ class ErrorResponseTest {
         assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
     }
 
-    @Test
-    void shouldNotBeEqualWhenCodeDiffers() {
-        Map<String, String> errors = Map.of("a", "b");
-        ErrorResponse first = build("CODE", "message", errors, "400");
-        ErrorResponse second = build("OTHER", "message", errors, "400");
-
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("oneFieldDifferingResponses")
+    void shouldNotBeEqualWhenOneFieldDiffers(String scenario, ErrorResponse first, ErrorResponse second) {
         assertThat(first).isNotEqualTo(second);
     }
 
-    @Test
-    void shouldNotBeEqualWhenMessageDiffers() {
+    private static Stream<Arguments> oneFieldDifferingResponses() {
         Map<String, String> errors = Map.of("a", "b");
-        ErrorResponse first = build("CODE", "message", errors, "400");
-        ErrorResponse second = build("CODE", "other message", errors, "400");
-
-        assertThat(first).isNotEqualTo(second);
-    }
-
-    @Test
-    void shouldNotBeEqualWhenErrorsDiffer() {
-        ErrorResponse first = build("CODE", "message", Map.of("a", "b"), "400");
-        ErrorResponse second = build("CODE", "message", Map.of("c", "d"), "400");
-
-        assertThat(first).isNotEqualTo(second);
+        return Stream.of(
+                Arguments.of("code differs",
+                        build("CODE", "message", errors, "400"),
+                        build("OTHER", "message", errors, "400")),
+                Arguments.of("message differs",
+                        build("CODE", "message", errors, "400"),
+                        build("CODE", "other message", errors, "400")),
+                Arguments.of("errors differ",
+                        build("CODE", "message", Map.of("a", "b"), "400"),
+                        build("CODE", "message", Map.of("c", "d"), "400"))
+        );
     }
 
     @Test
